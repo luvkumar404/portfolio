@@ -38,7 +38,7 @@ export const experience: ExperienceData[] = [
     achievements: [
       "Built a real-time SEO analytics dashboard, enabling marketing teams to monitor campaign page performance and surface actionable insights instantly.",
       "Reduced API response time by 20% by optimizing backend database queries and eliminating redundant React rerenders through memoization and component restructuring.",
-      "Authored 100+ Jest unit tests achieving 90%+ code coverage across frontend and backend, reducing production regressions and enabling safer, faster deploys."
-    ]
-  }
+      "Authored 100+ Jest unit tests achieving 90%+ code coverage across frontend and backend, reducing production regressions and enabling safer, faster deploys.",
+    ],
+  },
 ];

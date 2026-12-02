@@ -5,5 +5,14 @@ import { Projects } from "@/components/sections/projects";
 import { Skills } from "@/components/sections/skills";
 import { Contact } from "@/components/sections/contact";
 export default function Home() {
- return <main id="main"><Hero /><About /><Experience /><Projects /><Skills /><Contact /></main>;
+  return (
+    <main id="main">
+      <Hero />
+      <About />
+      <Experience />
+      <Projects />
+      <Skills />
+      <Contact />
+    </main>
+  );
 }

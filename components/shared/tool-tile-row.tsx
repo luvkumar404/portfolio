@@ -1,16 +1,21 @@
-"use client"
+"use client";
 
-import { useState, useCallback, memo } from "react"
-import { cn } from "@/lib/utils"
-import type { ToolItem } from "@/lib/data/experience"
+import { useState, useCallback, memo } from "react";
+import { cn } from "@/lib/utils";
+import type { ToolItem } from "@/lib/data/experience";
 
-const ToolTile = memo(function ToolTile({ tool, isExpanded, onHover, onLeave }: {
-  tool: ToolItem
-  isExpanded: boolean
-  onHover: () => void
-  onLeave: () => void
+const ToolTile = memo(function ToolTile({
+  tool,
+  isExpanded,
+  onHover,
+  onLeave,
+}: {
+  tool: ToolItem;
+  isExpanded: boolean;
+  onHover: () => void;
+  onLeave: () => void;
 }) {
-  const [iconError, setIconError] = useState(false)
+  const [iconError, setIconError] = useState(false);
 
   return (
     <div
@@ -49,27 +54,31 @@ const ToolTile = memo(function ToolTile({ tool, isExpanded, onHover, onLeave }: 
           "px-2.5 py-1 rounded-md text-xs font-semibold text-foreground bg-muted border border-border shadow-sm",
           "whitespace-nowrap pointer-events-none",
           "transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]",
-          isExpanded
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-1",
+          isExpanded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1",
         ].join(" ")}
       >
         {tool.name}
       </span>
     </div>
-  )
-})
+  );
+});
 
-export const ToolTileRow = memo(function ToolTileRow({ tools, className }: { tools: ToolItem[]; className?: string }) {
-  const [hoveredTool, setHoveredTool] = useState<string | null>(null)
+export const ToolTileRow = memo(function ToolTileRow({
+  tools,
+  className,
+}: {
+  tools: ToolItem[];
+  className?: string;
+}) {
+  const [hoveredTool, setHoveredTool] = useState<string | null>(null);
 
   const handleHover = useCallback((name: string) => {
-    setHoveredTool(name)
-  }, [])
+    setHoveredTool(name);
+  }, []);
 
   const handleLeave = useCallback(() => {
-    setHoveredTool(null)
-  }, [])
+    setHoveredTool(null);
+  }, []);
 
   return (
     <div className={cn("flex flex-wrap gap-2.5", className)}>
@@ -83,5 +92,5 @@ export const ToolTileRow = memo(function ToolTileRow({ tools, className }: { too
         />
       ))}
     </div>
-  )
-})
+  );
+});

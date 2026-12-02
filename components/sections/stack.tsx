@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { stack } from "@/lib/data/stack"
+import { stack } from "@/lib/data/stack";
 
 export function Stack() {
   return (
@@ -39,7 +39,7 @@ export function Stack() {
                     alt=""
                     className="w-4 h-4 object-contain"
                     onError={(e) => {
-                      e.currentTarget.style.display = "none"
+                      e.currentTarget.style.display = "none";
                     }}
                   />
                   {item.name}
@@ -50,5 +50,5 @@ export function Stack() {
         ))}
       </div>
     </section>
-  )
+  );
 }
