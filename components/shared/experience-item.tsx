@@ -37,13 +37,13 @@ export function ExperienceItem({
         <div className="flex flex-col md:items-end gap-1 md:gap-0.5 text-[0.875rem]">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-foreground">{dateShort}</span>
-            <span className="text-muted-foreground hidden md:inline">• {dateFull}</span>
+            <span className="text-muted-foreground hidden md:inline">&bull; {dateFull}</span>
           </div>
           <div className="text-muted-foreground md:hidden">{dateFull}</div>
           
           <div className="flex items-center gap-2 mt-1 md:mt-0">
             <span className="font-semibold text-foreground">{locationShort}</span>
-            <span className="text-muted-foreground hidden md:inline">• {locationFull} ({workMode})</span>
+            <span className="text-muted-foreground hidden md:inline">&bull; {locationFull} ({workMode})</span>
           </div>
           <div className="text-muted-foreground md:hidden">{locationFull} ({workMode})</div>
         </div>
@@ -62,7 +62,7 @@ export function ExperienceItem({
 
         {/* Achievements */}
         <div className="flex flex-col gap-2.5">
-          <h4 className="text-[0.75rem] font-bold text-foreground uppercase tracking-widest">What I've done</h4>
+          <h4 className="text-[0.75rem] font-bold text-foreground uppercase tracking-widest">What I&apos;ve done</h4>
           <ul className="list-outside list-disc ml-4 flex flex-col gap-2 text-[1rem] leading-relaxed text-muted-foreground">
             {achievements.map((item, idx) => (
               <li key={idx} className="pl-1 marker:text-muted-foreground/50">

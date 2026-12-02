@@ -69,7 +69,7 @@ export function Header() {
         <SpotifyIcon className="w-4 h-4 text-[#1DB954]" />
         <span className="text-[0.875rem] text-muted-foreground">
           {/* TODO: Wire to Spotify API via next-auth or serverless route */}
-          Last played — <span className="font-medium text-foreground/80">Never Gonna Give You Up</span> &middot; Rick Astley
+          Last played - <span className="font-medium text-foreground/80">Never Gonna Give You Up</span> &middot; Rick Astley
         </span>
       </div>
 

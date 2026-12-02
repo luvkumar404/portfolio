@@ -42,7 +42,7 @@ const ToolTile = memo(function ToolTile({ tool, isExpanded, onHover, onLeave }: 
         </span>
       )}
 
-      {/* Tooltip — absolutely positioned, outside the flex flow */}
+      {/* Tooltip - absolutely positioned, outside the flex flow */}
       <span
         className={[
           "absolute left-1/2 -translate-x-1/2 bottom-full mb-2",
