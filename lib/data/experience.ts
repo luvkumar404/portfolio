@@ -23,8 +23,8 @@ export const experience: ExperienceData[] = [
   {
     company: "Success Ladder Technologies",
     role: "Software Engineer Intern",
-    dateShort: "May 26 – Jul 26",
-    dateFull: "May 2026 – July 2026",
+    dateShort: "May 26 - Jul 26",
+    dateFull: "May 2026 - July 2026",
     locationShort: "RJ, IN",
     locationFull: "Alwar, Rajasthan",
     workMode: "On-site",

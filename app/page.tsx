@@ -1,21 +1,9 @@
-import { Header } from "@/components/sections/header"
-import { Stack } from "@/components/sections/stack"
-import { Projects } from "@/components/sections/projects"
-import { Experience } from "@/components/sections/experience"
-import { Education } from "@/components/sections/education"
-import { Footer } from "@/components/sections/footer"
-
+import { Hero } from "@/components/sections/hero";
+import { About } from "@/components/sections/about";
+import { Experience } from "@/components/sections/experience";
+import { Projects } from "@/components/sections/projects";
+import { Skills } from "@/components/sections/skills";
+import { Contact } from "@/components/sections/contact";
 export default function Home() {
-  return (
-    <div className="flex flex-col min-h-screen items-center">
-      <main className="w-full max-w-[680px] flex flex-col flex-1 gap-20 md:gap-24 px-6 pt-12 md:pt-24 pb-20 md:pb-24">
-        <Header />
-        <Experience />
-        <Projects />
-        <Stack />
-        <Education />
-      </main>
-      <Footer />
-    </div>
-  )
+ return <main id="main"><Hero /><About /><Experience /><Projects /><Skills /><Contact /></main>;
 }
