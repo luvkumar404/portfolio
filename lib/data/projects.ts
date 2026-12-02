@@ -22,7 +22,10 @@ export const projects: Project[] = [
       { name: "Next.js", icon: `${D}/nextjs/nextjs-original.svg` },
       { name: "TypeScript", icon: `${D}/typescript/typescript-original.svg` },
       { name: "Gemini", icon: `${S}/googlegemini` },
-      { name: "Tailwind CSS", icon: `${D}/tailwindcss/tailwindcss-original.svg` },
+      {
+        name: "Tailwind CSS",
+        icon: `${D}/tailwindcss/tailwindcss-original.svg`,
+      },
     ],
     repoUrl: "https://github.com/luvkumar404/agentic-ai-builder",
     featured: true,
@@ -57,7 +60,10 @@ export const projects: Project[] = [
       "A modern, responsive personal portfolio website built with Next.js and Tailwind CSS. Features dynamic animations and a sleek dark mode design.",
     tools: [
       { name: "Next.js", icon: `${D}/nextjs/nextjs-original.svg` },
-      { name: "Tailwind CSS", icon: `${D}/tailwindcss/tailwindcss-original.svg` },
+      {
+        name: "Tailwind CSS",
+        icon: `${D}/tailwindcss/tailwindcss-original.svg`,
+      },
       { name: "TypeScript", icon: `${D}/typescript/typescript-original.svg` },
       { name: "shadcn/ui", icon: `${S}/shadcnui` },
     ],

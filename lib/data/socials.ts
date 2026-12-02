@@ -3,4 +3,4 @@ export const socials = [
   { name: "LinkedIn", url: "https://linkedin.com/in/love-kumar-chaudhary" },
   { name: "Medium", url: "https://medium.com/@lovechaudhary1090" },
   { name: "Email", url: "mailto:lovechaudhary1090@gmail.com" },
-]
+];

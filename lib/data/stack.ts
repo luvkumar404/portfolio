@@ -18,7 +18,10 @@ export const stack = [
     items: [
       { name: "React", icon: `${D}/react/react-original.svg` },
       { name: "Next.js", icon: `${D}/nextjs/nextjs-original.svg` },
-      { name: "Tailwind CSS", icon: `${D}/tailwindcss/tailwindcss-original.svg` },
+      {
+        name: "Tailwind CSS",
+        icon: `${D}/tailwindcss/tailwindcss-original.svg`,
+      },
       { name: "shadcn/ui", icon: `${S}/shadcnui` },
       { name: "Bootstrap CSS", icon: `${D}/bootstrap/bootstrap-original.svg` },
     ],

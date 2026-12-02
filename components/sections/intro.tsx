@@ -1,6 +1,6 @@
-import { socials } from "@/lib/data/socials"
-import { profile } from "@/lib/data/profile"
-import { education } from "@/lib/data/education"
+import { socials } from "@/lib/data/socials";
+import { profile } from "@/lib/data/profile";
+import { education } from "@/lib/data/education";
 
 export function Intro() {
   return (
@@ -10,9 +10,11 @@ export function Intro() {
           {profile.about}
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Currently pursuing a {education.degree} at {education.institution} ({education.period}), with coursework spanning {education.coursework.join(', ')}.
+          Currently pursuing a {education.degree} at {education.institution} (
+          {education.period}), with coursework spanning{" "}
+          {education.coursework.join(", ")}.
         </p>
       </div>
     </section>
-  )
+  );
 }
