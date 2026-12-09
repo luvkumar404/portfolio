@@ -1,0 +1,20 @@
+:root {
+  --portfolio-bg: #fafaf7;
+  --portfolio-surface: #fff;
+  --portfolio-surface-muted: #edede7;
+  --portfolio-stage: #f1f1ec;
+  --portfolio-ink: #111;
+  --portfolio-line: #111;
+  --portfolio-ink-muted: #55554f;
+  --portfolio-ink-subtle: #6e6e66;
+  --portfolio-blue: #2b4cff;
+  --portfolio-tomato: #ff4a1c;
+  --portfolio-tomato-text: #d93a0e;
+  --portfolio-yellow: #ffd23f;
+  --portfolio-violet: #7b5cff;
+  --portfolio-violet-text: #5b3ce6;
+  --portfolio-width: 1168px;
+  --portfolio-border: 2px solid var(--portfolio-line);
+  --portfolio-shadow: 4px 4px 0 var(--portfolio-line);
+  --portfolio-shadow-feature: 6px 6px 0 var(--portfolio-line);
+}

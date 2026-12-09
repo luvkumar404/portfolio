@@ -1,103 +1,52 @@
-import { projects } from "@/lib/data/projects";
-import { projectPreviews } from "@/lib/data/portfolio";
-function Preview({ index }: { index: number }) {
-  const preview = projectPreviews[index];
-  return (
-    <div className={`project-preview tint-${preview.tint}`}>
-      <div
-        className="mock-window"
-        role="img"
-        aria-label={`${preview.label}; illustrative only`}
-      >
-        <div className="window-bar">
-          <i />
-          <i />
-          <i />
-          <span>illustration</span>
-        </div>
-        {preview.kind === "pipeline" ? (
-          <div className="pipeline">
-            {["producer", "queue", "workers", "database"].map((stage, i) => (
-              <div key={stage}>
-                <span>{stage}</span>
-                {i < 3 && <b aria-hidden="true">&darr;</b>}
-              </div>
-            ))}
-          </div>
-        ) : preview.kind === "table" ? (
-          <div className="query-plan">
-            <p>EXPLAIN &middot; example plan</p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Operation</th>
-                  <th>Relation</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Index scan</td>
-                  <td>projects</td>
-                </tr>
-                <tr>
-                  <td>Filter</td>
-                  <td>published</td>
-                </tr>
-                <tr>
-                  <td>Sort</td>
-                  <td>created_at</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <pre>
-            <code>{preview.content}</code>
-          </pre>
-        )}
-      </div>
-    </div>
-  );
-}
+"use client";
+
+import { ArrowUpRight, GitFork } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { ProjectPreview } from "@/components/shared/project-preview";
+import { projectFilters, projects, type ProjectFilter } from "@/lib/data/projects";
+
 export function Projects() {
+  const [filter, setFilter] = useState<ProjectFilter>("All");
+  const visible = filter === "All" ? projects : projects.filter((project) => project.category === filter);
+
   return (
-    <section id="projects" className="section" aria-labelledby="projects-title">
-      <div className="container">
-        <p className="eyebrow">Projects</p>
-        <div className="section-heading">
-          <h2 id="projects-title">Selected work</h2>
-        </div>
-        <div className="projects-grid">
-          {projects.map((project, index) => (
-            <article className="project-card lift" key={project.title}>
-              <Preview index={index} />
-              <div className="project-body">
-                <div className="project-heading">
-                  <h3>{project.title}</h3>
-                  <a
-                    href={project.repoUrl || project.liveUrl}
-                    aria-label={`View project: ${project.title}`}
-                  >
-                    View project <span aria-hidden="true">&rarr;</span>
-                  </a>
-                </div>
-                <p>{project.description}</p>
-                <div className="chip-list">
-                  {project.tools.map((tool) => (
-                    <span className="tag" key={tool.name}>
-                      {tool.name}
-                    </span>
-                  ))}
-                </div>
-                {project.liveUrl && (
-                  <a className="live-link" href={project.liveUrl}>
-                    Live demo
-                  </a>
-                )}
-              </div>
-            </article>
+    <section id="projects" className="section container" aria-labelledby="projects-title">
+      <div className="section-heading project-section-heading">
+        <h2 id="projects-title"><span className="eyebrow">Projects</span>selected work.</h2>
+        <div className="filters" role="group" aria-label="Filter projects">
+          {projectFilters.map((item) => (
+            <button key={item} type="button" aria-pressed={item === filter} onClick={() => setFilter(item)}>
+              {item}
+            </button>
           ))}
         </div>
+      </div>
+      <p className="sr-only" aria-live="polite">{visible.length} {visible.length === 1 ? "project" : "projects"} shown</p>
+      <div className="projects-grid">
+        {visible.map((project) => (
+          <article className={`project-card${project.featured ? " project-featured" : ""}`} key={project.slug}>
+            <ProjectPreview project={project} />
+            <div className="project-body">
+              <div className="project-label-row">
+                <span className={`eyebrow category-${project.accent}`}>{project.category === "Backend" ? "Backend engineering" : project.category}</span>
+                {project.featured && <span className="featured-badge">Featured</span>}
+              </div>
+              <h3>{project.title}</h3>
+              <p>{project.description}</p>
+              <ul className="chip-list" aria-label="Technology stack">
+                {project.tools.map(({ name }) => <li className="tag" key={name}>{name}</li>)}
+              </ul>
+              <div className="project-links">
+                <Link className="text-link" href={`/projects/${project.slug}`} aria-label={`Case study for ${project.title}`}>
+                  Case study <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                {project.repoUrl && <a className="text-link" href={project.repoUrl} aria-label={`GitHub repository for ${project.title}`}><GitFork size={15} aria-hidden="true" /> GitHub</a>}
+                {project.liveUrl && <a className="text-link" href={project.liveUrl} aria-label={`Live demo for ${project.title}`}>Live demo <ArrowUpRight size={16} aria-hidden="true" /></a>}
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );
