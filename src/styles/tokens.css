@@ -4,6 +4,7 @@
   --portfolio-surface-muted: #edede7;
   --portfolio-stage: #f1f1ec;
   --portfolio-ink: #111;
+  --portfolio-ink-on-highlight: #111;
   --portfolio-line: #111;
   --portfolio-ink-muted: #55554f;
   --portfolio-ink-subtle: #6e6e66;
@@ -17,4 +18,23 @@
   --portfolio-border: 2px solid var(--portfolio-line);
   --portfolio-shadow: 4px 4px 0 var(--portfolio-line);
   --portfolio-shadow-feature: 6px 6px 0 var(--portfolio-line);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --portfolio-bg: #191918;
+    --portfolio-surface: #222221;
+    --portfolio-surface-muted: #30302d;
+    --portfolio-stage: #282826;
+    --portfolio-ink: #fafaf7;
+    --portfolio-line: #909087;
+    --portfolio-ink-muted: #ccccc4;
+    --portfolio-ink-subtle: #aaaaa1;
+    --portfolio-blue: #a8b6ff;
+    --portfolio-tomato-text: #ff9a7f;
+    --portfolio-violet-text: #c9b8ff;
+    --portfolio-shadow: 4px 4px 0 #090909;
+    --portfolio-shadow-feature: 6px 6px 0 #090909;
+  }
 }

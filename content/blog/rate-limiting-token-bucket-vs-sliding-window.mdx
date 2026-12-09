@@ -1,0 +1,88 @@
+---
+title: "Rate limiting 101: token bucket vs sliding window"
+description: "Choose between controlled bursts and a strict rolling quota, then enforce the limit atomically in Redis."
+publishedAt: "2026-12-09"
+tags: [APIs, Redis, Rate limiting]
+---
+
+A rate limiter decides which requests can proceed when callers arrive faster than a service wants to handle them. The hard part is defining what “too fast” means. A client opening a dashboard might need to make several requests together and then go quiet. An endpoint that sends a verification message might need a hard cap across any recent interval. Those are different policies, even if both are described as requests per minute.
+
+## Token bucket
+
+Think of each caller as having a bucket with a fixed capacity. The bucket starts full and earns tokens at a steady rate. An accepted request spends a token. When the bucket has less than one token, the request waits or gets rejected. Refill stops at capacity, so a quiet caller can only accumulate a bounded burst.
+
+For an illustrative policy, a bucket with capacity ten and a refill rate of two tokens per second can accept ten requests together after being idle. Once empty, it needs half a second to earn the next token. A client that keeps making requests can spend tokens as they arrive. Capacity controls how much work can start at once, while the refill rate sets the sustainable pace over time.
+
+Most implementations only refill when a request arrives. Store the balance and the last update time. On the next request, add the tokens earned since that timestamp, clamp the balance to capacity, then decide whether to spend. Keep fractional credit or use fixed point arithmetic, since dropping fractions after each check can make frequent arrivals slow down refill. The balance and timestamp occupy constant space for each active caller. [Redis rate limiting guide](https://redis.io/learn/howtos/ratelimiting/)
+
+## Sliding window
+
+A sliding window asks how many requests the service admitted during the interval immediately before the current request. Suppose, for illustration, the policy permits four requests in any sixty seconds. After accepting four together, a sliding log accepts another once the oldest admitted request falls outside that interval. It can accept a burst up to the quota, and each entry remains charged for its full time in the window.
+
+An exact log stores a timestamp for every admitted request. On each check, discard expired entries, count the entries that remain, and record the new request if there is space. A sliding window counter is a cheaper approximation. It combines the current fixed bucket with a weighted fraction of the previous bucket based on how much of that bucket overlaps the rolling window. The weighting assumes traffic was spread evenly inside the previous bucket. If requests arrived together at either end, the estimate can overcount or undercount.
+
+## An atomic sliding log in Redis
+
+Use one sorted set per quota identity and endpoint policy. The score is the time in milliseconds and the member is unique per request, so simultaneous requests do not overwrite each other. The script removes entries at or before the cutoff. If the set is full, it uses the oldest remaining score to calculate when a slot frees up.
+
+This example uses Node Redis with an already connected client and Redis 7 or later. The policy values are illustrative. Redis supplies the clock, which keeps different application instances from applying their own clock offsets to a shared key. [Redis scripting](https://redis.io/docs/latest/interact/programmability/eval-intro/), [Redis sorted sets](https://redis.io/docs/latest/develop/data-types/sorted-sets/), [Node Redis client](https://github.com/redis/node-redis)
+
+```ts
+import { randomUUID } from "node:crypto";
+import type { createClient } from "redis";
+
+const slidingLog = `
+  local key = KEYS[1]
+  local windowMs = tonumber(ARGV[1])
+  local limit = tonumber(ARGV[2])
+  local time = redis.call("TIME")
+  local now = time[1] * 1000 + math.floor(time[2] / 1000)
+
+  redis.call("ZREMRANGEBYSCORE", key, "-inf", now - windowMs)
+  if redis.call("ZCARD", key) >= limit then
+    local oldest = redis.call("ZRANGE", key, 0, 0, "WITHSCORES")
+    return tonumber(oldest[2]) + windowMs - now
+  end
+
+  redis.call("ZADD", key, now, ARGV[3])
+  redis.call("PEXPIRE", key, windowMs)
+  return 0
+`;
+
+export async function retryInMs(
+  redis: Pick<ReturnType<typeof createClient>, "eval">,
+  quotaKey: string,
+): Promise<number> {
+  const result = await redis.eval(slidingLog, {
+    keys: [quotaKey],
+    arguments: ["60000", "4", randomUUID()], // Illustrative policy.
+  });
+  if (typeof result !== "number") throw new Error("Unexpected limiter reply");
+  return result;
+}
+```
+
+A return value of zero allows the request. Separate Redis calls for cleanup, count, and insertion would let two callers observe the same free slot. Redis executes the script without interleaving other commands, so the second caller sees the first admission. The key expires a window after the latest admission and rejected requests leave its expiration alone. That keeps inactive callers from leaving keys behind and keeps the log bounded by the quota for each key. The service still needs a policy for the total number of distinct keys it will allow.
+
+A positive delay can become an HTTP `429 Too Many Requests` response with a `Retry-After` header. The delay form of that header uses whole seconds, so round up from milliseconds. Another request sharing the quota may take the slot before this client retries. [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4), [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after)
+
+```ts
+export function rateLimited(waitMs: number): Response {
+  return Response.json(
+    { error: "Too many requests" },
+    { status: 429, headers: { "Retry-After": String(Math.ceil(waitMs / 1000)) } },
+  );
+}
+```
+
+## Trade-offs
+
+A token bucket suits uneven traffic when the downstream service can absorb short bursts. A sliding log suits a hard rolling quota when the number of admitted requests per identity is modest. For large quotas, log memory and pruning work grow with the number of entries. A sliding counter can be a better fit if an occasional estimation error is acceptable. Estimate the memory impact across all active keys, including keys created by new callers.
+
+Choose the quota identity with care. An authenticated account or tenant is often a better unit of fairness than an IP address shared by people behind a gateway. Scope keys to policies so a low-cost read and an expensive write can have independent limits. If you also need a service-wide ceiling, plan for it separately. A per-caller quota does little when many callers start work together.
+
+Decide what happens when Redis is unavailable. An inexpensive read might use a conservative local fallback, with the understanding that each instance has its own state. A costly or sensitive action may need to fail closed. Also consider concurrency limits for work that takes time to finish. A limiter can slow the rate of new work while previously admitted jobs are still occupying every worker.
+
+## Takeaway
+
+Choose the quota in words before choosing its data structure. Use a token bucket for a sustained pace with a bounded burst, or a sliding log for a strict cap across a rolling interval. Keep each Redis decision atomic and tell clients when to try again.

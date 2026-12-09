@@ -1,0 +1,75 @@
+---
+title: "Why multi-step writes belong in a database transaction"
+description: "Keep inventory and reservations consistent with a Prisma transaction and a conditional PostgreSQL update."
+publishedAt: "2026-12-09"
+tags: [PostgreSQL, Prisma, Concurrency]
+---
+
+An inventory endpoint accepts a reservation, reduces the available stock, and records who reserved it. If the application writes those changes separately, it can lose the connection after reducing stock and before creating the reservation. The item now looks sold out, and there is no reservation to fulfill or cancel. A good starting question for any write endpoint is which changes would leave the data in an invalid state if they happened alone.
+
+## Define what needs to commit together
+
+A transaction gives a group of changes a single commit boundary. Once the transaction commits, other transactions can observe its changes according to their isolation level. If an operation fails and the transaction rolls back, the database discards the changes made within it. This all-or-nothing property is called atomicity. For an inventory reservation, a committed stock decrement should have a matching reservation, and a failed reservation should leave stock available. [PostgreSQL transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html)
+
+Reversing the order of the two writes leaves a different partial failure. A reservation could be visible without any stock set aside to fill it. Adding a cleanup query when the second write throws also leaves a gap. The process might crash before cleanup runs, the database might be unavailable, or another request might have acted on the intermediate state. Keep the invariant in the database so every caller sees the same rule.
+
+## Make the check part of the update
+
+Imagine two requests both trying to reserve the last unit. Each reads the current quantity before either writes. Both decide there is enough stock. An unconditional decrement can take the count below zero, while writing an absolute value computed from the earlier read can hide one of the deductions. Wrapping a separate read and unconditional update in transactions at PostgreSQL's default Read Committed isolation level leaves this race possible.
+
+Put the condition and the arithmetic in the same statement. The database updates the row only where the current quantity is enough and subtracts from that current value. Under Read Committed, if a concurrent transaction has already changed the row, PostgreSQL waits for it to finish and rechecks the update's condition against the new version if the other transaction committed. If the first request used the last unit, the second updates zero rows. [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED)
+
+## Write the reservation with Prisma
+
+This example assumes a generated Prisma client at the illustrated import path and a PostgreSQL schema with an `Inventory` model keyed by `sku`. Its `available` field is a non-null integer. The `Reservation` model stores `sku`, `quantity`, and `customerId`. The caller has authenticated the customer and authorized the reservation before calling this function. This function explicitly uses Read Committed so the row recheck described above is the behavior it relies on.
+
+```ts
+import type { PrismaClient } from "./generated/prisma/client";
+
+type ReservationInput = {
+  sku: string;
+  quantity: number;
+  customerId: string;
+};
+
+class InsufficientStock extends Error {}
+
+export async function reserveStock(
+  prisma: PrismaClient,
+  { sku, quantity, customerId }: ReservationInput,
+) {
+  if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 2_147_483_647) {
+    throw new RangeError("Quantity must be a positive PostgreSQL integer");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.inventory.updateMany({
+      where: { sku, available: { gte: quantity } },
+      data: { available: { decrement: quantity } },
+    });
+    if (count !== 1) throw new InsufficientStock("Stock unavailable");
+
+    return tx.reservation.create({ data: { sku, quantity, customerId } });
+  }, { isolationLevel: "ReadCommitted" });
+}
+```
+
+`updateMany` reports how many rows matched and were updated. Because `sku` is unique, the count here is zero or one. Zero means either the stock row is missing or the current quantity is too low, which this endpoint treats as a single unavailable outcome. Prisma's atomic `decrement` applies the subtraction in the database. The reservation uses the transaction client `tx`. If creation throws, Prisma rolls back the earlier decrement when the callback fails. The positive integer check rejects negative quantities, fractions, and values outside the PostgreSQL integer range. [Prisma transactions](https://docs.prisma.io/docs/orm/v7/prisma-client/queries/transactions), [Prisma Client reference](https://www.prisma.io/docs/orm/reference/prisma-client-reference#atomic-number-operations)
+
+## Handle retries and external effects
+
+A transaction can commit even when the client never receives the response. If the client retries the same logical reservation, it can decrement stock a second time. For an endpoint that needs safe retries, use an idempotency key scoped to the customer and enforce uniqueness in the database. In the same transaction, claim the key before checking stock and associate it with the completed reservation. On a key conflict, roll back, then look up the committed reservation and compare its input before returning it. Reject a request that reuses the key with different quantities or items.
+
+Sending an email or charging a payment provider inside the transaction creates a separate consistency problem. Rolling back SQL cannot undo a successful remote call. One approach is to write an outbox entry for follow-up work in the same transaction as the reservation. A worker reads committed entries and performs the external action. A worker can fail after sending and before recording success, so the action still needs a deduplication mechanism or a provider idempotency key.
+
+## Trade-offs
+
+Keep the transaction short. A write to a popular stock row can make other writers wait while the transaction holds its lock. Prepare inputs before opening the transaction, and leave network requests and slow work outside it. A short operation also makes it easier to distinguish database contention from time spent in application code.
+
+Back up rules that apply across all write paths with database constraints where possible. A nonnegative check on `available` prevents maintenance scripts and new code paths from persisting impossible stock. If a decision spans several rows or requires an aggregate quota, a conditional update on one row may be insufficient. Model the invariant explicitly, then consider using a shared quota row, deliberate locking, or Serializable isolation with bounded retries for serialization failures. [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [PostgreSQL Serializable isolation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE)
+
+Test the two failure modes separately. First, force reservation creation to fail and check that the available quantity is unchanged. Then have concurrent requests compete for the last unit and check that only one reservation exists. Use a real database for the concurrency test because a mocked Prisma client does not take locks or recheck row conditions.
+
+## Takeaway
+
+Commit the stock change and reservation together. Put the quantity check in the same database statement as the decrement so concurrent requests are evaluated against the stock they can actually claim. Handle client retries and external side effects as separate consistency decisions.

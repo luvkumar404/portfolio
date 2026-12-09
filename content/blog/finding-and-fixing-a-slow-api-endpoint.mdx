@@ -1,0 +1,72 @@
+---
+title: "Finding and fixing a slow API endpoint"
+description: "Trace where a request spends time, remove repeated queries, and use PostgreSQL plans to pick an index."
+publishedAt: "2026-12-09"
+tags: [APIs, PostgreSQL, Performance]
+---
+
+A slow endpoint rarely tells you what is wrong from its response time alone. The database might be scanning a large table, or the application might be asking it the same kind of question many times. A request could also spend most of its time waiting for a connection. Start by locating the delay so you can make a change that targets the right part of the request.
+
+## Measure the whole request
+
+Pick a representative request and record the time from arrival to response. Break it down by stages such as authentication, connection pool wait, database work, downstream calls, and response serialization. A trace makes it possible to connect query calls to a slow request. Query count, response size, and the number of rows processed can explain why one request is slower than another. Avoid logging credentials or arbitrary request bodies when adding instrumentation.
+
+Look at a latency distribution for a route, with a sample count and a defined time window. A median summarizes a typical request, while a high percentile can reveal callers whose requests were much slower. Use comparable traffic and parameters when testing a fix. For a paginated endpoint, compare ordinary pages as well as pages or customers with unusually large amounts of data. An improvement on an empty table tells you little about the request that prompted the investigation.
+
+## Spot repeated queries
+
+Consider an endpoint that lists a customer's recent orders and shows a status label for each. It might fetch the page of orders, then ask for the label inside a loop over the results. That is an N+1 query pattern. One query fetches the page and one runs for each row returned. Putting the loop inside `Promise.all` may shorten the wait for one request under light load, but it still sends the repeated queries and can increase pressure on the pool when many requests run together.
+
+A trace shows this as a series of similar statements with different parameters. Check whether the query count grows when you increase the page size. In this example each order has one status, so a join can return the label in the same query. When the related data is a collection, a second query that fetches all children for the page and groups them in the application may be easier to reason about. A join across a collection can multiply rows and change what a limit applies to.
+
+The following TypeScript example uses `pg` and assumes the caller has already authorized access to the customer. The page size is illustrative. The non-null foreign key `orders.status_id` references the primary key `order_statuses.id`. The example assumes text IDs and a timestamp mapped to a JavaScript `Date` by the default driver parser. [Node-postgres queries](https://node-postgres.com/features/queries), [Node-postgres types](https://node-postgres.com/features/types)
+
+```ts
+import type { Pool } from "pg";
+
+type OrderRow = {
+  id: string;
+  created_at: Date;
+  status: string;
+};
+
+export async function recentOrders(db: Pool, customerId: string): Promise<OrderRow[]> {
+  const { rows } = await db.query<OrderRow>(
+    `SELECT o.id, o.created_at, s.label AS status
+     FROM orders AS o
+     JOIN order_statuses AS s ON s.id = o.status_id
+     WHERE o.customer_id = $1
+     ORDER BY o.created_at DESC, o.id DESC
+     LIMIT $2`,
+    [customerId, 25], // Illustrative page size.
+  );
+  return rows;
+}
+```
+
+## Match the index to the query
+
+The query filters by customer and asks for the newest rows. A B-tree starting with `customer_id`, followed by `created_at` and `id` in descending order, can give PostgreSQL a path to the requested slice in the requested order. The ID breaks ties when orders share a timestamp. An index on `created_at` alone may still require scanning many recent orders belonging to other customers. Check the existing indexes before adding one that would duplicate an equivalent access path. [PostgreSQL multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html), [Indexes and ordering](https://www.postgresql.org/docs/current/indexes-ordering.html)
+
+```sql
+CREATE INDEX orders_customer_recent_idx
+  ON orders (customer_id, created_at DESC, id DESC);
+```
+
+## Read the execution plan
+
+Run `EXPLAIN (ANALYZE, BUFFERS)` on the same `SELECT` with representative bound values in a suitable environment. `EXPLAIN` shows the planner's estimates. Adding `ANALYZE` executes the statement and reports observed row counts and timing. That distinction matters for expensive reads and for writes, which really modify data when executed. Use representative data distributions and keep statistics current enough for the planner to make informed choices. [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+
+Start at the top-level execution time and work down to the scans, joins, and sorts. Compare estimated rows with actual rows at each step. A large mismatch can explain a surprising join or scan choice. For a node that runs multiple times, the reported actual time and row count are averages per loop. A cheap-looking inner scan can add up when it runs once per outer row. Node times include work from their children, so adding every node time double counts work.
+
+Look for a scan ordered by the new index, a sort that disappeared, or fewer buffers accessed. The presence of an index scan does not by itself prove the endpoint improved. A sequential scan can make sense for small tables or a query that reads much of the table. Run the endpoint again too. The plan describes database execution and leaves application work such as pool wait and serialization outside its measurements.
+
+## Trade-offs
+
+An index takes space and adds maintenance work on writes. A join can reduce round trips while increasing the amount of data handled by the database or transferred to the application, especially when a relationship has many matches. Change one part at a time when possible and compare query counts, database time, and overall latency under similar conditions.
+
+Consider a cache when the improved query still misses the latency or load goal and requests reuse the same result often enough. Decide which changes invalidate the result and how long it can be stale. Cache keys need to include the inputs that change the response, such as the tenant and page cursor. Apply authorization before serving cached data, and consider what happens when a popular entry expires and many callers try to refill it together.
+
+## Takeaway
+
+Trace the request, remove repeated work, and pick an index for the query the endpoint actually runs. Read the plan and measure the endpoint again. Cache when there is remaining repeatable work and a clear policy for serving older results.

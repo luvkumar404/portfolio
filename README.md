@@ -9,6 +9,6 @@ A software engineering portfolio built with the Next.js App Router, React, and T
 
 Portfolio content lives in `lib/data/`. The homepage sections live in `components/sections/`. Design tokens are in `src/styles/tokens.css`, and Archivo and JetBrains Mono are served locally from `app/fonts/`.
 
-Project case studies use the same data as the homepage gallery. Their previews are illustrations. The résumé at `/resume` can be printed or saved as a PDF from the browser.
+Project case studies use the same data as the homepage gallery. Their architecture diagrams follow the linked repository documentation and code. Set `NEXT_PUBLIC_SITE_URL` to the public site origin when deploying outside Vercel to give case studies canonical and Open Graph URLs. The résumé at `/resume` can be printed or saved as a PDF from the browser.
 
 CI runs ESLint and the production build on pushes and pull requests.
