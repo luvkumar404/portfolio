@@ -1,13 +1,14 @@
 # Next.js Portfolio
 
-App Router portfolio using Next.js, React, Tailwind CSS v4, and shared global design tokens. All homepage sections are server components.
+A software engineering portfolio built with the Next.js App Router, React, and Tailwind CSS v4.
 
-- `npm run dev`: Next.js development server.
-- `npm run build`: production Next.js build with TypeScript checks.
-- `npm start`: run the production build.
+- `npm run dev` starts the development server.
+- `npm run lint` runs ESLint.
+- `npm run build` creates the production build and runs TypeScript checks.
+- `npm start` serves the production build.
 
-Edit real content in `lib/data/`. Layout components live in `components/sections/`, with the navbar in `components/Navbar.tsx`. Styles and Tailwind tokens are in `app/globals.css`. Space Grotesk, Inter, and JetBrains Mono are self-hosted through `next/font/google`.
+Portfolio content lives in `lib/data/`. The homepage sections live in `components/sections/`. Design tokens are in `src/styles/tokens.css`, and Archivo and JetBrains Mono are served locally from `app/fonts/`.
 
-Replace the availability placeholder in `lib/data/portfolio.ts` when known. Project window previews are illustrative, not production metrics. Existing project descriptions and links are preserved.
+Project case studies use the same data as the homepage gallery. Their previews are illustrations. The résumé at `/resume` can be printed or saved as a PDF from the browser.
 
-CI runs on every push and pull request, and can be started manually from the Actions tab. `.github/workflows/ci.yml` uses Node.js 22, installs dependencies with `npm ci`, runs ESLint, and builds Next.js (including TypeScript checks). No repository secrets are required. Push the workflow to GitHub to activate it.
+CI runs ESLint and the production build on pushes and pull requests.

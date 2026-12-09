@@ -1,45 +1,24 @@
+import { ArrowUpRight, Mail } from "lucide-react";
+import { PixelArt } from "@/components/shared/pixel-art";
 import { profile } from "@/lib/data/profile";
 import { socials } from "@/lib/data/socials";
-import { Footer } from "./footer";
-import { iconMap } from "@/components/shared/social-button";
 
 export function Contact() {
   return (
-    <section
-      id="contact"
-      className="contact-section"
-      aria-labelledby="contact-title"
-    >
-      <div className="container">
-        <div className="contact-content">
+    <section id="contact" className="section container contact-section" aria-labelledby="contact-title">
+      <div className="contact-panel">
+        <div>
           <p className="eyebrow">Contact</p>
-          <h2 id="contact-title">
-            Have a system to build or fix? Let&apos;s talk.
-          </h2>
-          <p>
-            {profile.status}. Have an idea, a role, or a backend challenge in
-            mind? I&apos;d love to hear about it.
-          </p>
+          <h2 id="contact-title">let&apos;s build something.</h2>
+          <p className="contact-copy">I&apos;m open to full-time software engineering roles, especially work on backend systems and infrastructure.</p>
           <div className="button-row">
-            <a className="button email-button" href={`mailto:${profile.email}`}>
-              <span className="contact-icon" aria-hidden="true">
-                {iconMap.Email}
-              </span>
-              Email me
-            </a>
-            {socials
-              .filter((s) => ["GitHub", "LinkedIn", "Medium"].includes(s.name))
-              .map((s) => (
-                <a className="button social-button" key={s.name} href={s.url}>
-                  <span className="contact-icon" aria-hidden="true">
-                    {iconMap[s.name]}
-                  </span>
-                  {s.name}
-                </a>
-              ))}
+            <a className="button" href={`mailto:${profile.email}`}><Mail size={18} aria-hidden="true" /> Email me</a>
+            {socials.filter(({ name }) => name === "GitHub" || name === "LinkedIn").map(({ name, url }) => (
+              <a className="button button-outline" key={name} href={url}>{name} <ArrowUpRight size={16} aria-hidden="true" /></a>
+            ))}
           </div>
         </div>
-        <Footer />
+        <PixelArt motif="signal" />
       </div>
     </section>
   );
