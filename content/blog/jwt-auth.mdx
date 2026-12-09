@@ -1,0 +1,66 @@
+---
+title: "JWT auth: what it solves and what it doesn't"
+description: "Understand what JWT verification guarantees, how browser storage changes the threat, and how sessions end."
+publishedAt: "2026-12-09"
+tags: [Authentication, JWT, Security]
+---
+
+An API needs to decide whether to accept a request on behalf of a user. With a signed JSON Web Token, or JWT, it can verify claims issued by a trusted authority using a key. That reduces the need to look up a session for every request. The same choice raises other questions. Where does the client keep the token? What happens when the user logs out or loses a permission? The token format answers only a part of the authentication design.
+
+## What a signature proves
+
+A signed JWT carries claims and a signature over its header and payload. After verifying the signature with a trusted key, the API can check whether the claims satisfy its policy. The issuer identifies the authority that created the token. The audience identifies who should accept it. The subject identifies the principal in the issuer's namespace. An expiry limits when the verifier can accept the token. Treat those checks as part of verification, alongside an explicit algorithm allowlist.
+
+Anyone holding a typical signed JWT can read its payload. Signing protects integrity. Leave passwords and unnecessary personal data out of claims. Decoding gives you data to inspect and succeeds even for strings an API would reject. Base authorization decisions on verified claims and the rules for the requested resource. A verified subject can identify a caller while still having no right to read someone else's record. [JWT specification](https://www.rfc-editor.org/rfc/rfc7519.html), [JWT security practices](https://www.rfc-editor.org/rfc/rfc8725.html)
+
+The example verifies a token for one API using `jose` and a trusted RSA public key loaded at application startup. Its issuer, audience, and token type are illustrative and must match the issuer's configuration. The explicit type helps separate access tokens from other signed objects, such as identity tokens, that might use the same signing infrastructure.
+
+```ts
+import { jwtVerify } from "jose";
+
+export async function authenticatedSubject(
+  token: string,
+  publicKey: CryptoKey,
+): Promise<string> {
+  const { payload } = await jwtVerify(token, publicKey, {
+    algorithms: ["RS256"],
+    issuer: "https://auth.example.com",
+    audience: "https://api.example.com",
+    typ: "example-access+jwt",
+    requiredClaims: ["exp", "sub"],
+  });
+
+  if (typeof payload.sub !== "string" || !payload.sub.trim()) {
+    throw new Error("Missing subject");
+  }
+  return payload.sub;
+}
+```
+
+Handle verification errors as authentication failures at the request boundary. A verifier that uses a remote key set should fetch it from an issuer-controlled location configured by the application. Plan for rotation so that verifiers can accept the old public key while valid tokens signed with it expire. The API should still check whether the returned subject can perform the requested operation. [jose verification API](https://github.com/panva/jose/blob/main/docs/jwt/verify/functions/jwtVerify.md)
+
+## Access tokens and refresh tokens
+
+An access token is presented to a resource server. Keep its lifetime short enough to bound the exposure if a bearer token is copied. A refresh token is presented to the authorization server to obtain a new access token, often after the original one expires. A refresh token can be an opaque identifier backed by a database record. Its long-lived ability to mint new access tokens makes protecting and revoking it especially important.
+
+Set expiry according to the effect of token theft, the availability of refresh, and how quickly permissions must take effect. Use a small, deliberate clock tolerance only if the issuer and verifier need it. The expiry is a bound on acceptance by the verifier, independent of when the browser discards the token. If an account gets suspended before its token expires, expiry alone leaves a gap.
+
+## Browser storage
+
+`localStorage` is scoped to the origin and normally persists across browser sessions. Application JavaScript can read it. If an attacker can run JavaScript in that origin, they can read a bearer token in storage and use it elsewhere until it expires or is revoked. Keeping a token in memory limits persistence across reloads, while scripts active on the page can still act through the application. [MDN localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
+
+An `HttpOnly` cookie blocks access through JavaScript cookie APIs. The browser can still attach it to eligible requests, including requests initiated by a script. This reduces direct token theft through script access, while a script running on the origin may still submit authenticated actions. Set `Secure` in deployment so the cookie travels over HTTPS, scope it to the intended host, and choose a `SameSite` policy that fits the login flow. Because cookies travel automatically, consider cross-site request forgery for state-changing endpoints. Depending on the topology, use a CSRF token or an explicit trusted-origin check alongside the cookie policy. [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie), [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+
+## Revocation
+
+Deleting a cookie on logout removes that browser's copy. A copied access token still passes offline verification until expiry unless the API checks revocation state. If that delay is acceptable, revoke the refresh grant and let access tokens expire. If an operation requires immediate revocation, the resource server can check an active session record, query an authorization service, or consult a denylist keyed by token ID and kept until the token expires.
+
+With refresh rotation, each use replaces the old refresh token and records the relationship. The server can detect reuse of a spent token and revoke the associated grant. Make replacement atomic and coordinate concurrent refreshes so a normal retry or another tab has a defined outcome. OAuth security guidance requires either rotation or sender-constraining for refresh tokens issued to public clients. [OAuth security best current practice](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
+
+## Trade-offs
+
+Local JWT verification can be a good fit when several services need to validate the same issuer's tokens and can tolerate bounded permission staleness. It adds key rotation, validation rules, and decisions about revocation. A server-side session with an opaque cookie can be simpler for a single browser application that needs immediate logout across requests. It relies on an available session store and still needs a deliberate cookie and CSRF policy.
+
+## Takeaway
+
+Use a signed JWT when carrying independently verifiable claims solves a real problem. Decide the token's audience, lifetime, storage, and revocation behavior together. The application owns those decisions even when a library checks the signature.

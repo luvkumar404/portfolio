@@ -10,11 +10,11 @@ export default function Home() {
   return (
     <main id="main" tabIndex={-1}>
       <Hero />
-      <Projects />
-      <Experience />
-      <OpenSource />
-      <Skills />
       <About />
+      <Experience />
+      <Projects />
+      <Skills />
+      <OpenSource />
       <Contact />
     </main>
   );

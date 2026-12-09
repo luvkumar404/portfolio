@@ -1,0 +1,69 @@
+---
+title: "Running untrusted code safely"
+description: "Design a separate execution service with isolation, bounded resources, and controls on who can run jobs."
+publishedAt: "2026-12-09"
+tags: [Sandboxing, Infrastructure, Security]
+---
+
+A coding exercise or online editor may need to run a program supplied by a user. That program could finish quickly and print the expected result. It could also keep a CPU busy, produce endless output, or try to read data that belongs to the service. Treat a submission as a workload with its own permissions and budget. The API should decide who is allowed to submit work and delegate the execution to an isolated service.
+
+## Keep submitted code out of the API process
+
+Never pass user code to `eval` or `new Function` in the application. The input would execute in the environment that serves requests and may gain access to files, credentials, or network connections available to that process. Even a program with no useful output can tie up the thread handling other users. Node's `node:vm` provides separate JavaScript contexts, but its documentation explicitly warns against using it as a security boundary for untrusted code. [Node.js VM documentation](https://nodejs.org/api/vm.html)
+
+If the feature just needs arithmetic or filtering, consider a small expression grammar that you parse and interpret over explicit inputs. Give the interpreter an operation budget. For general-purpose languages, send the source and a constrained set of inputs to an execution service. Choose an isolation runtime designed for hostile workloads and review which parts of the host it exposes. An ordinary container configuration shares the host kernel and may leave access to resources the job should never see. [gVisor security model](https://gvisor.dev/docs/architecture_guide/security/)
+
+## Make the execution boundary explicit
+
+The API authenticates the caller, checks admission limits, and submits a job containing source and an allowed language. The execution service owns the runtime images, arguments, and sandbox settings. Run each job in a fresh sandbox with a read-only runtime where practical and a small disposable writable directory. Keep API secrets, cloud credentials, host mounts, and container management sockets out of that environment. Deny network access by default, including access to internal services and cloud metadata endpoints.
+
+The API can make part of this contract visible in types. The example uses an authenticated caller and admission control before this function is called. The HTTP layer is also assumed to have bounded the request body before decoding it. All sizes and deadlines here are illustrative. They describe a trusted service policy, and the runner has to enforce its own ceiling regardless of what a client sends.
+
+```ts
+const limits = {
+  wallTimeMs: 2_000,
+  memoryBytes: 128 * 1024 * 1024,
+  outputBytes: 32 * 1024,
+} as const; // Illustrative limits.
+
+type Job = {
+  language: "javascript";
+  source: string;
+  limits: typeof limits;
+};
+
+type Runner = {
+  enqueue(job: Job): Promise<{ jobId: string }>;
+};
+
+export async function submitJavaScript(runner: Runner, source: string) {
+  const bytes = new TextEncoder().encode(source).byteLength;
+  if (bytes === 0 || bytes > 16 * 1024) { // Illustrative input cap.
+    throw new RangeError("Invalid source size");
+  }
+
+  return runner.enqueue({ language: "javascript", source, limits });
+}
+```
+
+A job ID lets the API return before a worker is free. Check ownership before showing status or output, even for a guessed ID. If jobs contain test cases or other private inputs, keep those out of public responses and logs. Return a small set of failure reasons such as time limit, memory limit, or runner unavailable. Treat stdout and stderr as untrusted text when rendering them in a browser and when deciding what to retain.
+
+## Enforce limits where the work runs
+
+Apply an elapsed time limit in the runner and terminate the whole job when it expires, including child processes. A timeout in the API client can stop waiting for a response while the job continues to run. Bound CPU usage as well as elapsed time, since a busy worker can starve its neighbors before the deadline fires. For a compiled language, apply budgets to compilation as well as execution. [Container resource controls](https://docs.docker.com/engine/containers/resource_constraints/)
+
+Constrain memory, process count, temporary storage, and open files at the isolation layer where feasible. Count output bytes across stdout and stderr as the runner reads them. On reaching the cap, terminate the job or keep draining the streams without retaining more output until a separately enforced deadline. Buffering the full output before truncating it leaves the worker exposed to the very resource use the cap is meant to prevent.
+
+When the job ends, tear down its sandbox and temporary storage. Keep the job queue separate from the execution deadline. A job that has waited too long can expire before it starts. A worker that disappears needs a way to let the queue recover abandoned work without retrying the same command indefinitely.
+
+Measure queue wait and execution time separately so you can distinguish saturated workers from unusually expensive jobs. Record why the runner stopped a job and whether cleanup completed. Use counters and job identifiers for diagnosis without retaining submissions by default. That gives operators a way to spot a persistent cleanup failure or a language whose normal jobs keep hitting the same limit.
+
+## Trade-offs
+
+Rate limits bound how often a caller can submit work, while concurrency limits bound how much work is running now. Use both for expensive jobs. A per-account queue limit keeps one caller from reserving all pending capacity, while a global queue cap keeps the service bounded across accounts. Decide how to reject new jobs when workers are saturated and what clients should do next. If the same account can submit across devices, enforce its quota in a shared store.
+
+Stronger isolation can come with startup time, memory overhead, and operational work. An execution provider may handle runtime updates and sandbox lifecycle, but the application still has to verify its resource limits, network policy, tenant boundaries, and data retention. Budget for the actual languages and workloads you support. With tight limits, valid programs may fail. With loose limits, fewer jobs can run at once and individual submissions can consume more of the service's capacity.
+
+## Takeaway
+
+Run user programs in a dedicated execution service with an isolation boundary and no access to application secrets. Make limits enforceable inside the runner and bound how much work can reach it. Test normal jobs, timeouts, large output, and recovery so failures remain contained.

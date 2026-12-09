@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const navigation = [
-  { id: "projects", label: "Work" },
-  { id: "experience", label: "Experience" },
   { id: "about", label: "About" },
+  { id: "experience", label: "Work" },
+  { id: "projects", label: "Projects" },
+  { id: "skills", label: "Tech Stack" },
+  { id: "open-source", label: "Open Source" },
   { id: "contact", label: "Contact" },
 ];
 
@@ -67,6 +69,13 @@ export function Navbar() {
               {label}
             </Link>
           ))}
+          <Link
+            className="nav-link"
+            href="/blog"
+            aria-current={pathname === "/blog" ? "page" : pathname.startsWith("/blog/") ? "location" : undefined}
+          >
+            Blog
+          </Link>
         </nav>
         <Link className="button nav-resume" href="/resume" aria-current={pathname === "/resume" ? "page" : undefined}>
           Resume <ArrowUpRight size={16} aria-hidden="true" />
