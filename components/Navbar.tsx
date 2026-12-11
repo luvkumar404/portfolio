@@ -10,7 +10,6 @@ const navigation = [
   { id: "experience", label: "Work" },
   { id: "projects", label: "Projects" },
   { id: "skills", label: "Tech Stack" },
-  { id: "open-source", label: "Open Source" },
   { id: "contact", label: "Contact" },
 ];
 
