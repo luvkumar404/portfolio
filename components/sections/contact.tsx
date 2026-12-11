@@ -13,7 +13,7 @@ export function Contact() {
           <p className="contact-copy">I&apos;m open to full-time software engineering roles, especially work on backend systems and infrastructure.</p>
           <div className="button-row">
             <a className="button" href={`mailto:${profile.email}`}><Mail size={18} aria-hidden="true" /> Email me</a>
-            {socials.filter(({ name }) => name === "GitHub" || name === "LinkedIn").map(({ name, url }) => (
+            {socials.filter(({ name }) => name === "GitHub" || name === "LinkedIn" || name === "Medium").map(({ name, url }) => (
               <a className="button button-outline" key={name} href={url}>{name} <ArrowUpRight size={16} aria-hidden="true" /></a>
             ))}
           </div>
