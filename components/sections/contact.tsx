@@ -1,3 +1,4 @@
+import { LinkPreview } from "@/components/ui/link-preview";
 import { profile } from "@/lib/data/profile";
 import { socials } from "@/lib/data/socials";
 
@@ -8,7 +9,7 @@ export function Contact() {
       <div className="contact-links">
         <a href={`mailto:${profile.email}`}>{profile.email}</a>
         {socials.filter(({ name }) => name !== "Email").map(({ name, url }) => (
-          <a key={name} href={url}>{name}</a>
+          <LinkPreview key={name} url={url}>{name}</LinkPreview>
         ))}
       </div>
     </section>
