@@ -1,3 +1,4 @@
+import { Technology } from "@/components/shared/technology";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       <Link href="/#projects" className="text-link back-link"><ArrowLeft size={17} aria-hidden="true" /> All projects</Link>
       <header className="inner-heading project-page-heading">
         <div>
-          <p className={`eyebrow category-${project.accent}`}>{project.category} / Case study</p>
+          <p className="eyebrow">{project.category} / Case study</p>
           <h1>{project.title}</h1>
           <p>{project.description}</p>
           <div className="button-row case-links">
@@ -68,8 +69,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <div>
             <dt>Stack</dt>
             <dd>
-              <ul className="chip-list">
-                {project.tools.map((tool) => <li className="tag" key={tool}>{tool}</li>)}
+              <ul className="tools">
+                {project.tools.map((tool) => <li key={tool}><Technology name={tool} /></li>)}
               </ul>
             </dd>
           </div>
@@ -104,12 +105,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           )}
         </section>
       </article>
-      {project.todos && (
-        <aside className="case-todos" aria-labelledby="case-todos-heading">
-          <h2 id="case-todos-heading" className="eyebrow">TODO</h2>
-          <ul>{project.todos.map((item) => <li key={item}>{item}</li>)}</ul>
-        </aside>
-      )}
       {previous && next && (
         <footer className="case-footer">
           <nav aria-label="More case studies">

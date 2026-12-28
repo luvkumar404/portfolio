@@ -11,6 +11,7 @@ export type Project = {
   slug: string;
   title: string;
   description: string;
+  summary?: string;
   category: Exclude<ProjectFilter, "All">;
   accent: "violet" | "tomato" | "blue" | "yellow";
   tools: readonly string[];
@@ -39,6 +40,7 @@ export const projects: readonly Project[] = [
   {
     slug: "interviewlab",
     title: "InterviewLab",
+    summary: "Video interviews with live coding",
     description: "A no-sign-up technical interview room with video, collaborative coding, and shared execution results.",
     category: "Full Stack",
     accent: "blue",
@@ -75,6 +77,7 @@ export const projects: readonly Project[] = [
   {
     slug: "marketing-erp",
     title: "Marketing ERP",
+    summary: "Lead tracking, attendance, and payroll",
     description: "A role-based workspace for marketing teams to track leads, attendance, targets, and payroll.",
     category: "Full Stack",
     accent: "tomato",
@@ -111,6 +114,7 @@ export const projects: readonly Project[] = [
   {
     slug: "codebase-qna",
     title: "Codebase Q&A",
+    summary: "Repository search with line citations",
     description: "An app that indexes public GitHub repositories and answers questions with file and line citations.",
     category: "AI",
     accent: "violet",
@@ -146,6 +150,7 @@ export const projects: readonly Project[] = [
   {
     slug: "file-share",
     title: "Secure File Sharing",
+    summary: "Scanned files with expiring links",
     description: "Private file uploads with malware scanning and revocable, expiring download links.",
     category: "Backend",
     accent: "tomato",
