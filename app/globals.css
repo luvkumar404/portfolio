@@ -31,7 +31,7 @@ main:focus { outline: none; }
   font-style: italic;
   padding-bottom: 4px;
 }
-.hero a, .contact-section a, .text-link, .button, .writing header a, .nav-inner nav a {
+.hero a, .contact-section a, .text-link, .button, .writing header a, .nav-inner nav a, .link-preview {
   --dot-color: color-mix(in srgb, var(--secondary) 55%, transparent);
   background: radial-gradient(circle, var(--dot-color) 0.85px, transparent 1.1px) left bottom / 6px 2px repeat-x;
 }
