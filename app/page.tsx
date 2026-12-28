@@ -1,5 +1,7 @@
-import { About } from "@/components/sections/about";
+import { SectionReveals } from "@/components/sections/reveals";
+import { Writing } from "@/components/sections/writing";
 import { Contact } from "@/components/sections/contact";
+import { Education } from "@/components/sections/education";
 import { Experience } from "@/components/sections/experience";
 import { Hero } from "@/components/sections/hero";
 import { Projects } from "@/components/sections/projects";
@@ -9,11 +11,13 @@ export default function Home() {
   return (
     <main id="main" tabIndex={-1}>
       <Hero />
-      <About />
+      <Education />
       <Experience />
       <Projects />
+      <Writing />
       <Skills />
       <Contact />
+      <SectionReveals />
     </main>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useState, useCallback, memo } from "react";
 import { cn } from "@/lib/utils";
 import type { ToolItem } from "@/lib/data/experience";
@@ -34,7 +36,10 @@ const ToolTile = memo(function ToolTile({
       onMouseLeave={onLeave}
     >
       {!iconError ? (
-        <img
+        <Image
+          unoptimized
+          width={24}
+          height={24}
           src={tool.icon}
           alt=""
           draggable={false}

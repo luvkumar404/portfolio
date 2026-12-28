@@ -1,0 +1,80 @@
+.inner-page { padding-block: 16px 8px; overflow-wrap: anywhere; }
+.inner-heading { margin-bottom: 24px; }
+.inner-heading h1 { margin-bottom: 8px; }
+.inner-heading .eyebrow { margin-bottom: 8px; }
+.inner-heading p:not(.eyebrow), .detail-panel dt { color: var(--secondary); }
+.inner-page > .text-link { margin-bottom: 24px; }
+.case-nav-link:hover, .resume-content h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.case-links { margin-top: 8px; }
+.detail-panel { margin-top: 20px; font-size: 13px; }
+.detail-panel div { display: flex; gap: 16px; }
+.detail-panel div + div { margin-top: 8px; }
+.detail-panel dt { flex: 0 0 64px; }
+.case-study section, .resume-content section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 24px;
+  border-top: var(--border);
+}
+.case-study section > *, .resume-content section > * { max-width: 100%; }
+.inner-page :is(.case-study, .resume-content) ul { list-style: disc; padding-left: 20px; }
+.inner-page :is(.case-study, .resume-content) li + li { margin-top: 6px; }
+.architecture-grid { width: 100%; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+.architecture-flow { flex: 1 1 280px; padding: 16px; border-radius: var(--radius); background: var(--tint); }
+.architecture-flow figcaption { text-align: center; margin-bottom: 16px; color: var(--ink); }
+.architecture-flow svg { width: 100%; max-width: 360px; margin-inline: auto; }
+.architecture-flow rect { fill: var(--surface); stroke: var(--line); }
+.architecture-flow path { stroke: var(--accent); fill: none; stroke-width: 1.5; }
+.architecture-flow text { fill: var(--ink); font-size: 15px; }
+.case-footer nav { display: flex; justify-content: space-between; gap: 16px; padding-top: 32px; border-top: var(--border); }
+.case-nav-link { display: flex; gap: 12px; align-items: center; font-weight: 600; }
+.case-nav-link svg { flex: none; color: var(--accent); }
+.case-nav-link .eyebrow { display: block; font-size: 14px; margin-bottom: 4px; }
+.case-nav-next { text-align: right; }
+
+.resume-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.resume-heading h1 { font-size: 24px; }
+.resume-contact { display: flex; gap: 0 24px; flex-wrap: wrap; margin-top: 8px; }
+.resume-content h3 { font-size: 15px; letter-spacing: -.02em; line-height: 1.4; }
+.resume-content article > p { margin-top: 4px; }
+.resume-content ul { margin-top: 16px; }
+.resume-content dt { font-weight: 600; }
+.resume-content dl div + div { margin-top: 16px; }
+.resume-content dd, .resume-content p { color: var(--secondary); }
+
+@media (max-width: 560px) {
+  .case-nav-link { font-size: 13px; align-items: flex-start; gap: 4px; }
+  .case-nav-link .eyebrow { font-size: 12px; }
+  .case-nav-link svg { width: 14px; }
+  .architecture-flow { padding: 16px 8px; }
+  .resume-heading { flex-direction: column; gap: 8px; }
+}
+
+@media screen and (max-width: 480px) {
+  .resume-contact .text-link:first-child { flex-basis: 100%; justify-content: flex-start; }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  body:has(.resume-page) { background: white; color: black; font-size: 10pt; line-height: 1.35; }
+  body:has(.resume-page) :is(.site-header, .site-nav, .site-footer, .skip-link, .button, .eyebrow) { display: none; }
+  main.resume-page { width: 100%; max-width: none; padding: 0; }
+  .resume-heading { margin-bottom: 6pt; }
+  .resume-heading h1 { font-size: 22pt; margin-bottom: 2pt; }
+  .resume-contact { margin-top: 2pt; }
+  .resume-contact .text-link { min-height: auto; font-size: 10pt; color: black; }
+  .resume-content { font-size: 10pt; }
+  .resume-content section { display: block; padding: 6pt 0; }
+  .resume-content section > h2 { font-size: 13pt; margin-bottom: 4pt; }
+  .resume-content article { break-inside: avoid; }
+  .resume-content h3 { font-size: 10pt; }
+  .resume-content :is(article > p, ul, dl div + div), .resume-page .resume-content li + li { margin-top: 2pt; }
+  .resume-content article + article { margin-top: 4pt; }
+  .resume-content :is(dt, dd) { display: inline; }
+  .resume-content dt { margin-right: 6pt; }
+}

@@ -17,13 +17,14 @@ export interface ExperienceData {
   workMode: string;
   tools: ToolItem[];
   achievements: string[];
+  summary: { text: string; highlight?: boolean }[];
 }
 
 export const experience: ExperienceData[] = [
   {
     company: "Success Ladder Technologies",
     role: "Software Engineer Intern",
-    dateShort: "May 26 - Jul 26",
+    dateShort: "May–July 2026",
     dateFull: "May 2026 - July 2026",
     locationShort: "RJ, IN",
     locationFull: "Alwar, Rajasthan",
@@ -34,6 +35,13 @@ export const experience: ExperienceData[] = [
       { name: "shadcn/ui", icon: `${S}/shadcnui` },
       { name: "Vercel", icon: `${S}/vercel` },
       { name: "Gemini", icon: `${S}/googlegemini` },
+    ],
+    summary: [
+      { text: "I built a real-time SEO dashboard, optimized database queries for " },
+      { text: "20% faster API responses", highlight: true },
+      { text: ", and wrote " },
+      { text: "100+ Jest tests with 90%+ coverage", highlight: true },
+      { text: "." },
     ],
     achievements: [
       "Built a real-time SEO analytics dashboard, enabling marketing teams to monitor campaign page performance and surface actionable insights instantly.",

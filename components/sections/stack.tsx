@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { stack } from "@/lib/data/stack";
 
 export function Stack() {
@@ -34,7 +36,10 @@ export function Stack() {
                   key={item.name}
                   className="inline-flex items-center gap-2 font-mono text-[0.8125rem] text-foreground"
                 >
-                  <img
+                  <Image
+                    unoptimized
+                    width={16}
+                    height={16}
                     src={item.icon}
                     alt=""
                     className="w-4 h-4 object-contain"

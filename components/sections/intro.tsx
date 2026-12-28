@@ -1,4 +1,3 @@
-import { socials } from "@/lib/data/socials";
 import { profile } from "@/lib/data/profile";
 import { education } from "@/lib/data/education";
 
